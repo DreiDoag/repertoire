@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUTPUT_DIR="${ROOT_DIR}/output"
+LOG_FILE="${OUTPUT_DIR}/build.log"
+
+if ! command -v lilypond >/dev/null 2>&1; then
+  echo "lilypond not found. Install it first, then re-run."
+  exit 1
+fi
+
+mkdir -p "${OUTPUT_DIR}"
+: > "${LOG_FILE}"
+shopt -s nullglob
+
+LY_FILES=("${ROOT_DIR}"/*.ly)
+if [ ${#LY_FILES[@]} -eq 0 ]; then
+  echo "No .ly files found in ${ROOT_DIR}"
+  exit 1
+fi
+
+last_base=""
+for ly in "${LY_FILES[@]}"; do
+  base="$(basename "${ly}" .ly)"
+  last_base="${base}"
+  echo "Building ${base}..." | tee -a "${LOG_FILE}"
+  lilypond -o "${OUTPUT_DIR}/${base}" "${ly}" 2>&1 | tee -a "${LOG_FILE}"
+done
+
+if [ -n "${last_base}" ] && [ -f "${OUTPUT_DIR}/${last_base}.pdf" ]; then
+  open "${OUTPUT_DIR}/${last_base}.pdf" || true
+fi
+
+echo "Done. Outputs are in ${OUTPUT_DIR}"
